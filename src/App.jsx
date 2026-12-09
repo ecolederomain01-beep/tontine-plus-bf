@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useState } from 'react'
 import {
   LayoutDashboard, Users, Wallet, CalendarDays, Settings,
@@ -229,6 +228,67 @@ export default function App() {
   const money = (amount) =>
     Number(amount || 0).toLocaleString('fr-FR') + ' FCFA'
 
+  // CALCUL DES ECHEANCES DU CALENDRIER
+  const getCalendarEvents = () => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const events = []
+
+    groups.forEach(group => {
+      if (!group.startDate) return
+
+      const parts = group.startDate.split('-').map(Number)
+      let date = new Date(parts[0], parts[1] - 1, parts[2])
+
+      const advanceDate = (d) => {
+        const next = new Date(d)
+
+        if (group.frequency === 'Hebdomadaire') {
+          next.setDate(next.getDate() + 7)
+        } else if (group.frequency === 'Bihebdomadaire') {
+          next.setDate(next.getDate() + 14)
+        } else if (group.frequency === 'Trimestrielle') {
+          next.setMonth(next.getMonth() + 3)
+        } else {
+          next.setMonth(next.getMonth() + 1)
+        }
+
+        return next
+      }
+
+      let safety = 0
+
+      while (date < today && safety < 240) {
+        date = advanceDate(date)
+        safety++
+      }
+
+      for (let i = 0; i < 12; i++) {
+        events.push({
+          id: group.id + '-' + i,
+          groupName: group.name,
+          date: new Date(date),
+          frequency: group.frequency,
+          amount: group.amount
+        })
+
+        date = advanceDate(date)
+      }
+    })
+
+    return events.sort((a, b) => a.date - b.date)
+  }
+
+  const calendarEvents = getCalendarEvents()
+
+  const formatCalendarDate = (date) =>
+    date.toLocaleDateString('fr-FR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    })
+
   const declaredTotal = contributions.reduce(
     (sum, c) => sum + Number(c.amount || 0), 0
   )
@@ -297,6 +357,7 @@ export default function App() {
 
         <section className="content">
 
+          {/* TABLEAU DE BORD */}
           {page === 'Tableau de bord' && <>
             <div className="welcome">
               <div>
@@ -331,8 +392,8 @@ export default function App() {
               <div className="stat-card">
                 <CalendarDays />
                 <span>Prochaines échéances</span>
-                <strong>0</strong>
-                <small>Calendrier à configurer</small>
+                <strong>{calendarEvents.length}</strong>
+                <small>Échéances prévisionnelles affichées</small>
               </div>
             </div>
 
@@ -370,6 +431,7 @@ export default function App() {
             </div>
           </>}
 
+          {/* MES TONTINES */}
           {page === 'Mes tontines' && <>
             <div className="welcome">
               <div>
@@ -545,6 +607,7 @@ export default function App() {
             )}
           </>}
 
+          {/* COTISATIONS */}
           {page === 'Cotisations' && <>
             <div className="welcome">
               <div>
@@ -702,9 +765,85 @@ export default function App() {
             )}
           </>}
 
+          {/* CALENDRIER */}
+          {page === 'Calendrier' && <>
+            <div className="welcome">
+              <div>
+                <span className="eyebrow">ORGANISATION DES ÉCHÉANCES</span>
+                <h1>Calendrier des tontines</h1>
+                <p>Consultez les prochaines dates de cotisation.</p>
+              </div>
+            </div>
+
+            <div className="notice">
+              <CalendarDays />
+              <div>
+                <strong>Votre programme de cotisations</strong>
+                <p>Les dates sont calculées à partir de la date de début et de la fréquence de chaque tontine.</p>
+              </div>
+            </div>
+
+            <div className="stats">
+              <div className="stat-card">
+                <CalendarDays />
+                <span>Tontines programmées</span>
+                <strong>{groups.filter(g => g.startDate).length}</strong>
+                <small>Groupes avec une date de début</small>
+              </div>
+              <div className="stat-card">
+                <Clock />
+                <span>Échéances affichées</span>
+                <strong>{calendarEvents.length}</strong>
+                <small>12 dates par tontine</small>
+              </div>
+              <div className="stat-card">
+                <CheckCircle />
+                <span>Cotisations confirmées</span>
+                <strong>{money(confirmedTotal)}</strong>
+                <small>Montants enregistrés comme reçus</small>
+              </div>
+            </div>
+
+            <div className="section-heading">
+              <h2>Prochaines échéances</h2>
+              <p>Dates prévisionnelles de cotisation pour chaque tontine.</p>
+            </div>
+
+            {calendarEvents.length === 0 ? (
+              <div className="empty-state">
+                <div className="card-icon">📅</div>
+                <h2>Aucune échéance disponible</h2>
+                <p>Créez une tontine avec une date de début pour afficher son calendrier.</p>
+              </div>
+            ) : (
+              <div className="group-list">
+                {calendarEvents.map(event => {
+                  const matchingPayments = contributions.filter(c =>
+                    c.groupName === event.groupName &&
+                    c.date === event.date.toISOString().slice(0, 10) &&
+                    c.status === 'Confirmée'
+                  )
+
+                  return (
+                    <article className="tontine-card" key={event.id}>
+                      <div className="card-icon">📅</div>
+                      <h3>{event.groupName}</h3>
+                      <p><strong>{formatCalendarDate(event.date)}</strong></p>
+                      <p>Fréquence : {event.frequency}</p>
+                      <p>Cotisation prévue par membre : <strong>{money(event.amount)}</strong></p>
+                      <p>Confirmations enregistrées à cette date : {matchingPayments.length}</p>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </>}
+
+          {/* AUTRES RUBRIQUES */}
           {page !== 'Tableau de bord' &&
             page !== 'Mes tontines' &&
-            page !== 'Cotisations' && (
+            page !== 'Cotisations' &&
+            page !== 'Calendrier' && (
             <div className="empty-state">
               <div className="card-icon">📋</div>
               <h2>{page}</h2>
@@ -720,3 +859,5 @@ export default function App() {
     </div>
   )
 }
+
+
