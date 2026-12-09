@@ -1,21 +1,34 @@
 
+
 import React, { useEffect, useState } from 'react'
 import {
   LayoutDashboard, Users, Wallet, CalendarDays, Settings,
   Menu, Bell, PlusCircle, TrendingUp, CircleDollarSign,
-  ArrowUpRight, ShieldCheck, ArrowLeft, Save, UserPlus, X
+  ArrowUpRight, ShieldCheck, ArrowLeft, Save, UserPlus, X,
+  CheckCircle, Clock, Trash2
 } from 'lucide-react'
 
 const KEY = 'tontine-plus-groups-v1'
+const CONTRIBUTIONS_KEY = 'tontine-plus-contributions-v1'
 
 export default function App() {
   const [page, setPage] = useState('Tableau de bord')
   const [menuOpen, setMenuOpen] = useState(false)
   const [groups, setGroups] = useState([])
+  const [contributions, setContributions] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [message, setMessage] = useState('')
   const [expandedGroup, setExpandedGroup] = useState(null)
   const [memberDraft, setMemberDraft] = useState('')
+
+  const [contributionForm, setContributionForm] = useState({
+    groupId: '',
+    member: '',
+    amount: '',
+    date: new Date().toISOString().slice(0, 10),
+    status: 'Déclarée',
+    note: ''
+  })
 
   const [form, setForm] = useState({
     name: '', type: 'rotative', amount: '',
@@ -32,6 +45,17 @@ export default function App() {
     } catch {
       setGroups([])
     }
+
+    try {
+      const savedContributions = JSON.parse(
+        localStorage.getItem(CONTRIBUTIONS_KEY) || '[]'
+      )
+      setContributions(
+        Array.isArray(savedContributions) ? savedContributions : []
+      )
+    } catch {
+      setContributions([])
+    }
   }, [])
 
   const persistGroups = (updated) => {
@@ -41,6 +65,20 @@ export default function App() {
       return true
     } catch {
       setMessage('Impossible d’enregistrer les données sur cet appareil.')
+      return false
+    }
+  }
+
+  const persistContributions = (updated) => {
+    try {
+      localStorage.setItem(
+        CONTRIBUTIONS_KEY,
+        JSON.stringify(updated)
+      )
+      setContributions(updated)
+      return true
+    } catch {
+      setMessage('Impossible d’enregistrer les cotisations.')
       return false
     }
   }
@@ -132,6 +170,77 @@ export default function App() {
     setMessage('')
   }
 
+  const saveContribution = (e) => {
+    e.preventDefault()
+
+    const group = groups.find(
+      g => String(g.id) === String(contributionForm.groupId)
+    )
+
+    if (!group || !contributionForm.member ||
+        Number(contributionForm.amount) <= 0 ||
+        !contributionForm.date) {
+      setMessage('Veuillez remplir tous les champs obligatoires.')
+      return
+    }
+
+    const updated = [{
+      id: Date.now(),
+      groupId: group.id,
+      groupName: group.name,
+      member: contributionForm.member,
+      amount: Number(contributionForm.amount),
+      date: contributionForm.date,
+      status: contributionForm.status,
+      note: contributionForm.note.trim()
+    }, ...contributions]
+
+    if (persistContributions(updated)) {
+      setContributionForm({
+        groupId: '',
+        member: '',
+        amount: '',
+        date: new Date().toISOString().slice(0, 10),
+        status: 'Déclarée',
+        note: ''
+      })
+      setMessage('Cotisation enregistrée avec succès.')
+    }
+  }
+
+  const changeContributionStatus = (id, status) => {
+    const updated = contributions.map(c =>
+      c.id === id ? { ...c, status } : c
+    )
+    if (persistContributions(updated)) {
+      setMessage('Statut de la cotisation mis à jour.')
+    }
+  }
+
+  const deleteContribution = (id) => {
+    if (!window.confirm('Supprimer cette cotisation ?')) return
+
+    const updated = contributions.filter(c => c.id !== id)
+    if (persistContributions(updated)) {
+      setMessage('Cotisation supprimée.')
+    }
+  }
+
+  const money = (amount) =>
+    Number(amount || 0).toLocaleString('fr-FR') + ' FCFA'
+
+  const declaredTotal = contributions.reduce(
+    (sum, c) => sum + Number(c.amount || 0), 0
+  )
+
+  const confirmedTotal = contributions
+    .filter(c => c.status === 'Confirmée')
+    .reduce((sum, c) => sum + Number(c.amount || 0), 0)
+
+  const pendingCount = contributions.filter(
+    c => c.status === 'Déclarée'
+  ).length
+
   const nav = [
     { name: 'Tableau de bord', icon: LayoutDashboard },
     { name: 'Mes tontines', icon: Users },
@@ -187,6 +296,7 @@ export default function App() {
         </header>
 
         <section className="content">
+
           {page === 'Tableau de bord' && <>
             <div className="welcome">
               <div>
@@ -209,14 +319,14 @@ export default function App() {
               <div className="stat-card">
                 <CircleDollarSign />
                 <span>Cotisations déclarées</span>
-                <strong>0 FCFA</strong>
-                <small>Aucun paiement confirmé</small>
+                <strong>{money(declaredTotal)}</strong>
+                <small>{pendingCount} en attente de confirmation</small>
               </div>
               <div className="stat-card">
                 <TrendingUp />
-                <span>Épargne collective</span>
-                <strong>0 FCFA</strong>
-                <small>Contributions à enregistrer</small>
+                <span>Cotisations confirmées</span>
+                <strong>{money(confirmedTotal)}</strong>
+                <small>Montants marqués comme reçus</small>
               </div>
               <div className="stat-card">
                 <CalendarDays />
@@ -255,7 +365,7 @@ export default function App() {
               <ShieldCheck />
               <div>
                 <strong>Transparence et confiance</strong>
-                <p>Cette version conserve les groupes dans le navigateur de cet appareil. Aucun paiement réel n'est effectué.</p>
+                <p>Les cotisations déclarées ne sont pas considérées comme reçues tant qu'elles ne sont pas confirmées. Aucun paiement réel n'est effectué.</p>
               </div>
             </div>
           </>}
@@ -372,7 +482,7 @@ export default function App() {
                     <h3>{group.name}</h3>
                     <p>{group.type === 'rotative' ? 'Tontine rotative' : 'Épargne collective'} · {group.frequency}</p>
                     <p>
-                      <strong>{Number(group.amount).toLocaleString('fr-FR')} FCFA</strong>
+                      <strong>{money(group.amount)}</strong>
                       {' '}par membre · {(group.memberList || []).length}/{group.members} inscrits
                     </p>
                     <p>Début prévu : {group.startDate}</p>
@@ -435,7 +545,166 @@ export default function App() {
             )}
           </>}
 
-          {page !== 'Tableau de bord' && page !== 'Mes tontines' && (
+          {page === 'Cotisations' && <>
+            <div className="welcome">
+              <div>
+                <span className="eyebrow">SUIVI FINANCIER</span>
+                <h1>Cotisations</h1>
+                <p>Enregistrez et suivez les contributions des membres.</p>
+              </div>
+            </div>
+
+            {message && <div className="notice">{message}</div>}
+
+            <div className="stats">
+              <div className="stat-card">
+                <CircleDollarSign />
+                <span>Total déclaré</span>
+                <strong>{money(declaredTotal)}</strong>
+                <small>Toutes les cotisations enregistrées</small>
+              </div>
+              <div className="stat-card">
+                <CheckCircle />
+                <span>Total confirmé</span>
+                <strong>{money(confirmedTotal)}</strong>
+                <small>Montants vérifiés comme reçus</small>
+              </div>
+              <div className="stat-card">
+                <Clock />
+                <span>En attente</span>
+                <strong>{pendingCount}</strong>
+                <small>Cotisations à vérifier</small>
+              </div>
+            </div>
+
+            <div className="form-panel">
+              <h2>Enregistrer une cotisation</h2>
+
+              {groups.length === 0 ? (
+                <p>Créez d'abord une tontine et ajoutez des membres avant d'enregistrer une cotisation.</p>
+              ) : (
+                <form onSubmit={saveContribution}>
+                  <label>Tontine *</label>
+                  <select required
+                    value={contributionForm.groupId}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      groupId: e.target.value,
+                      member: ''
+                    })}>
+                    <option value="">Choisir une tontine</option>
+                    {groups.map(g => (
+                      <option key={g.id} value={g.id}>{g.name}</option>
+                    ))}
+                  </select>
+
+                  <label>Membre *</label>
+                  <select required
+                    value={contributionForm.member}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      member: e.target.value
+                    })}>
+                    <option value="">Choisir un membre</option>
+                    {(groups.find(g => String(g.id) === String(contributionForm.groupId))?.memberList || []).map(name => (
+                      <option key={name} value={name}>{name}</option>
+                    ))}
+                  </select>
+
+                  <label>Montant versé ou déclaré (FCFA) *</label>
+                  <input required type="number" min="1" step="1"
+                    placeholder="Ex. 10000"
+                    value={contributionForm.amount}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      amount: e.target.value
+                    })} />
+
+                  <label>Date de cotisation *</label>
+                  <input required type="date"
+                    value={contributionForm.date}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      date: e.target.value
+                    })} />
+
+                  <label>Statut de la cotisation *</label>
+                  <select value={contributionForm.status}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      status: e.target.value
+                    })}>
+                    <option>Déclarée</option>
+                    <option>Confirmée</option>
+                  </select>
+
+                  <label>Note ou référence (facultatif)</label>
+                  <input maxLength="120"
+                    placeholder="Ex. Référence du reçu"
+                    value={contributionForm.note}
+                    onChange={e => setContributionForm({
+                      ...contributionForm,
+                      note: e.target.value
+                    })} />
+
+                  <button className="primary-button submit-button" type="submit">
+                    <Save size={18} /> Enregistrer la cotisation
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <div className="section-heading">
+              <h2>Historique des cotisations</h2>
+              <p>Consultez les déclarations et les confirmations.</p>
+            </div>
+
+            {contributions.length === 0 ? (
+              <div className="empty-state">
+                <div className="card-icon">💰</div>
+                <h2>Aucune cotisation enregistrée</h2>
+                <p>Les cotisations apparaîtront ici après leur enregistrement.</p>
+              </div>
+            ) : (
+              <div className="group-list">
+                {contributions.map(c => (
+                  <article className="tontine-card" key={c.id}>
+                    <h3>{c.member}</h3>
+                    <p>{c.groupName}</p>
+                    <p><strong>{money(c.amount)}</strong></p>
+                    <p>Date : {c.date}</p>
+                    {c.note && <p>Note : {c.note}</p>}
+
+                    <p>
+                      Statut : <strong>{c.status}</strong>
+                    </p>
+
+                    {c.status === 'Déclarée' ? (
+                      <button className="primary-button" type="button"
+                        onClick={() => changeContributionStatus(c.id, 'Confirmée')}>
+                        <CheckCircle size={17} /> Confirmer la réception
+                      </button>
+                    ) : (
+                      <button type="button"
+                        onClick={() => changeContributionStatus(c.id, 'Déclarée')}>
+                        <Clock size={17} /> Remettre en attente
+                      </button>
+                    )}
+
+                    <button type="button"
+                      onClick={() => deleteContribution(c.id)}
+                      style={{marginLeft:10}}>
+                      <Trash2 size={17} /> Supprimer
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>}
+
+          {page !== 'Tableau de bord' &&
+            page !== 'Mes tontines' &&
+            page !== 'Cotisations' && (
             <div className="empty-state">
               <div className="card-icon">📋</div>
               <h2>{page}</h2>
