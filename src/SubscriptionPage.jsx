@@ -20,6 +20,7 @@ const plans = [
     name: 'PRO',
     price: '5 000',
     description: 'Pour les gestionnaires actifs.',
+    popular: true,
     features: [
       '5 tontines maximum',
       '100 membres par tontine',
@@ -27,8 +28,7 @@ const plans = [
       'Suivi des retards',
       'Rapports et statistiques',
       'Export des données'
-    ],
-    popular: true
+    ]
   },
   {
     id: 'premium',
@@ -114,11 +114,9 @@ export default function SubscriptionPage({ subscription }) {
               )}
 
               <h2 style={{ color: '#124b36' }}>{plan.name}</h2>
-
               <div style={{ fontSize: 27, fontWeight: 800 }}>
                 {plan.price} FCFA
               </div>
-
               <small>Par mois</small>
               <p>{plan.description}</p>
 
