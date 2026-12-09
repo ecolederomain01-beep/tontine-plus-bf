@@ -1,0 +1,311 @@
+
+:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #17251d;
+  background: #f6f8f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 250px;
+  background: #123b2a;
+  color: white;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: 900;
+  margin: 4px 10px 48px;
+}
+
+.logo span {
+  color: #e8b84f;
+}
+
+.side-label {
+  color: #9cb5a5;
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin: 0 10px 15px;
+}
+
+.nav-item {
+  border: 0;
+  background: transparent;
+  color: #dce9df;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 12px;
+  border-radius: 9px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #286347;
+  color: white;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 16px 10px;
+  border-top: 1px solid #ffffff25;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.sidebar-bottom small,
+.topbar small {
+  display: block;
+  opacity: .7;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  height: 76px;
+  background: white;
+  border-bottom: 1px solid #e8eee8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 35px;
+}
+
+.menu-button,
+.notification {
+  background: transparent;
+  border: 0;
+  color: #234d37;
+}
+
+.menu-button {
+  display: none;
+}
+
+.content {
+  padding: 36px;
+  max-width: 1400px;
+  margin: auto;
+}
+
+.welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  color: #28704c;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.4px;
+}
+
+h1 {
+  font-size: 30px;
+  margin: 8px 0;
+  color: #123b2a;
+}
+
+.welcome p,
+.section-heading p {
+  color: #758078;
+  margin: 0;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: #17613f;
+  color: white;
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 18px;
+  font-weight: bold;
+}
+
+.primary-button:hover {
+  background: #10452d;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.stat-card {
+  background: white;
+  padding: 22px;
+  border-radius: 13px;
+  border: 1px solid #e9eee9;
+}
+
+.stat-card svg {
+  color: #27734e;
+  margin-bottom: 13px;
+}
+
+.stat-card span,
+.stat-card small {
+  display: block;
+  color: #78837b;
+  font-size: 13px;
+}
+
+.stat-card strong {
+  display: block;
+  color: #123b2a;
+  font-size: 25px;
+  margin: 8px 0;
+}
+
+.section-heading {
+  margin: 38px 0 18px;
+}
+
+.section-heading h2 {
+  color: #123b2a;
+  margin: 0 0 5px;
+}
+
+.tontine-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.tontine-card {
+  background: white;
+  padding: 25px;
+  border: 1px solid #e8eee8;
+  border-radius: 14px;
+}
+
+.card-icon {
+  font-size: 30px;
+}
+
+.tontine-card h3 {
+  color: #123b2a;
+  margin: 10px 0;
+}
+
+.tontine-card p {
+  color: #758078;
+  line-height: 1.7;
+}
+
+.tontine-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: #17613f;
+  border: 0;
+  font-weight: bold;
+  padding: 8px 0;
+}
+
+.notice {
+  margin-top: 25px;
+  background: #eaf2eb;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  gap: 13px;
+  color: #24583b;
+}
+
+.notice p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+.empty-state {
+  background: white;
+  padding: 45px 25px;
+  text-align: center;
+  border-radius: 15px;
+}
+
+.empty-state p {
+  color: #758078;
+}
+
+@media (max-width: 950px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .sidebar {
+    position: fixed;
+    z-index: 10;
+    top: 0;
+    bottom: 0;
+    left: -260px;
+    transition: left .2s;
+  }
+
+  .sidebar.open {
+    left: 0;
+  }
+
+  .menu-button {
+    display: block;
+  }
+
+  .topbar {
+    padding: 0 16px;
+  }
+
+  .content {
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .stats,
+  .tontine-cards {
+    grid-template-columns: 1fr;
+  }
+}
