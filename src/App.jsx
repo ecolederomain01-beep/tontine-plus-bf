@@ -9,6 +9,7 @@ import {
 
 const KEY = 'tontine-plus-groups-v1'
 const CONTRIBUTIONS_KEY = 'tontine-plus-contributions-v1'
+const SETTINGS_KEY = 'tontine-plus-settings-v1'
 
 export default function App() {
   const [page, setPage] = useState('Tableau de bord')
@@ -20,6 +21,15 @@ export default function App() {
   const [expandedGroup, setExpandedGroup] = useState(null)
   const [memberDraft, setMemberDraft] = useState('')
 
+  const [settings, setSettings] = useState({
+    managerName: '',
+    phone: '',
+    country: 'Burkina Faso',
+    currency: 'FCFA',
+    language: 'Français',
+    reminders: true
+  })
+
   const [contributionForm, setContributionForm] = useState({
     groupId: '',
     member: '',
@@ -30,12 +40,25 @@ export default function App() {
   })
 
   const [form, setForm] = useState({
-    name: '', type: 'rotative', amount: '',
-    frequency: 'Mensuelle', members: '',
-    startDate: '', objective: ''
+    name: '',
+    type: 'rotative',
+    amount: '',
+    frequency: 'Mensuelle',
+    members: '',
+    startDate: '',
+    objective: ''
   })
 
   useEffect(() => {
+    try {
+      const savedSettings = JSON.parse(
+        localStorage.getItem(SETTINGS_KEY) || 'null'
+      )
+      if (savedSettings) {
+        setSettings(current => ({ ...current, ...savedSettings }))
+      }
+    } catch {}
+
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || '[]')
       setGroups(Array.isArray(saved)
@@ -82,6 +105,16 @@ export default function App() {
     }
   }
 
+  const saveSettings = (e) => {
+    e.preventDefault()
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+      setMessage('Paramètres enregistrés sur cet appareil.')
+    } catch {
+      setMessage('Impossible d’enregistrer les paramètres.')
+    }
+  }
+
   const saveGroup = (e) => {
     e.preventDefault()
 
@@ -105,9 +138,13 @@ export default function App() {
 
     if (persistGroups(updated)) {
       setForm({
-        name: '', type: 'rotative', amount: '',
-        frequency: 'Mensuelle', members: '',
-        startDate: '', objective: ''
+        name: '',
+        type: 'rotative',
+        amount: '',
+        frequency: 'Mensuelle',
+        members: '',
+        startDate: '',
+        objective: ''
       })
       setShowForm(false)
       setMessage('Tontine enregistrée avec succès.')
@@ -211,6 +248,7 @@ export default function App() {
     const updated = contributions.map(c =>
       c.id === id ? { ...c, status } : c
     )
+
     if (persistContributions(updated)) {
       setMessage('Statut de la cotisation mis à jour.')
     }
@@ -220,6 +258,7 @@ export default function App() {
     if (!window.confirm('Supprimer cette cotisation ?')) return
 
     const updated = contributions.filter(c => c.id !== id)
+
     if (persistContributions(updated)) {
       setMessage('Cotisation supprimée.')
     }
@@ -228,7 +267,7 @@ export default function App() {
   const money = (amount) =>
     Number(amount || 0).toLocaleString('fr-FR') + ' FCFA'
 
-  // CALCUL DES ECHEANCES DU CALENDRIER
+  // CALENDRIER
   const getCalendarEvents = () => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -839,11 +878,134 @@ export default function App() {
             )}
           </>}
 
+          {/* PARAMETRES */}
+          {page === 'Paramètres' && <>
+            <div className="welcome">
+              <div>
+                <span className="eyebrow">CONFIGURATION DE VOTRE ESPACE</span>
+                <h1>Paramètres</h1>
+                <p>Personnalisez les informations et les préférences de TONTINE PLUS.</p>
+              </div>
+            </div>
+
+            {message && <div className="notice">{message}</div>}
+
+            <div className="form-panel">
+              <h2>Informations du responsable</h2>
+
+              <form onSubmit={saveSettings}>
+                <label>Nom du responsable</label>
+                <input
+                  maxLength="80"
+                  placeholder="Ex. Nom et prénom"
+                  value={settings.managerName}
+                  onChange={e => setSettings({
+                    ...settings,
+                    managerName: e.target.value
+                  })}
+                />
+
+                <label>Numéro de téléphone</label>
+                <input
+                  type="tel"
+                  maxLength="25"
+                  placeholder="Ex. 70 00 00 00"
+                  value={settings.phone}
+                  onChange={e => setSettings({
+                    ...settings,
+                    phone: e.target.value
+                  })}
+                />
+
+                <label>Pays</label>
+                <select
+                  value={settings.country}
+                  onChange={e => setSettings({
+                    ...settings,
+                    country: e.target.value
+                  })}
+                >
+                  <option>Burkina Faso</option>
+                  <option>Côte d'Ivoire</option>
+                  <option>Mali</option>
+                  <option>Niger</option>
+                  <option>Bénin</option>
+                  <option>Togo</option>
+                  <option>Sénégal</option>
+                  <option>Ghana</option>
+                  <option>Autre</option>
+                </select>
+
+                <label>Devise utilisée</label>
+                <select
+                  value={settings.currency}
+                  onChange={e => setSettings({
+                    ...settings,
+                    currency: e.target.value
+                  })}
+                >
+                  <option>FCFA</option>
+                  <option>GHS</option>
+                  <option>NGN</option>
+                  <option>USD</option>
+                  <option>EUR</option>
+                </select>
+
+                <label>Langue de l'application</label>
+                <select
+                  value={settings.language}
+                  onChange={e => setSettings({
+                    ...settings,
+                    language: e.target.value
+                  })}
+                >
+                  <option>Français</option>
+                  <option>English</option>
+                </select>
+
+                <label style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginTop: 18
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={settings.reminders}
+                    onChange={e => setSettings({
+                      ...settings,
+                      reminders: e.target.checked
+                    })}
+                  />
+                  Activer la préférence de rappels
+                </label>
+
+                <p className="form-footnote">
+                  Cette option enregistre votre préférence.
+                  Les notifications automatiques ne sont pas encore activées.
+                </p>
+
+                <button className="primary-button submit-button" type="submit">
+                  <Save size={18} /> Enregistrer les paramètres
+                </button>
+              </form>
+            </div>
+
+            <div className="notice">
+              <ShieldCheck />
+              <div>
+                <strong>Stockage des paramètres</strong>
+                <p>Ces informations sont conservées dans le navigateur de cet appareil. Elles ne sont pas encore synchronisées avec les autres utilisateurs.</p>
+              </div>
+            </div>
+          </>}
+
           {/* AUTRES RUBRIQUES */}
           {page !== 'Tableau de bord' &&
             page !== 'Mes tontines' &&
             page !== 'Cotisations' &&
-            page !== 'Calendrier' && (
+            page !== 'Calendrier' &&
+            page !== 'Paramètres' && (
             <div className="empty-state">
               <div className="card-icon">📋</div>
               <h2>{page}</h2>
@@ -859,5 +1021,3 @@ export default function App() {
     </div>
   )
 }
-
-
